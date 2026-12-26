@@ -102,6 +102,18 @@ func main() {
 		writeJSON(w, http.StatusOK, list)
 	})))
 
+	mux.Handle("GET /api/v1/docker/{id}/stats", auth.Middleware(token, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+			log.Printf("docker: set deadline: %v", err)
+		}
+		stats, err := dockerClient.Stats(r.Context(), r.PathValue("id"))
+		if err != nil {
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, http.StatusOK, stats)
+	})))
+
 	mux.Handle("POST /api/v1/docker/{id}/{action}", auth.Middleware(token, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		action := r.PathValue("action")
